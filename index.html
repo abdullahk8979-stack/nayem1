@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Driver Dashboard — Smart Agri Transport</title>
+<style>
+  :root{
+    --sidebar-bg:#143d16;
+    --accent:#2e7d32;
+    --muted:#6b7280;
+    --panel:#ffffff;
+    --bg:#f4fbf6;
+    --card-border:#e6f0ea;
+    font-family: "Inter", "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:#102017}
+  .app{display:flex;min-height:100vh}
+  /* Sidebar 1/4 */
+  .sidebar{
+    width:25%;
+    min-width:250px;
+    background:linear-gradient(180deg,var(--sidebar-bg),#103212);
+    color:#fff;padding:28px;
+    display:flex;flex-direction:column;gap:18px;
+  }
+  .brand{font-size:20px;font-weight:800;color:#e6fbea;margin-bottom:6px}
+  .profile-mini{display:flex;gap:12px;align-items:center}
+  .avatar{width:56px;height:56px;border-radius:8px;background:#e8f7ea;display:flex;align-items:center;justify-content:center;color:var(--sidebar-bg);font-weight:700}
+  .mini-info{font-size:14px}
+  nav{margin-top:6px}
+  .nav-item{display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;cursor:pointer;color:#dff6df}
+  .nav-item:hover{background:rgba(255,255,255,0.03)}
+  .nav-item.active{background:rgba(0,0,0,0.12);border-left:4px solid #a3e79d;padding-left:10px}
+  .sidebar .small{font-size:12px;color:#bfe9bb}
+  .sidebar .logout{margin-top:auto;background:#0b3b1f;padding:10px;border-radius:8px;text-align:center;cursor:pointer}
+
+  /* Main area 3/4 */
+  .main{flex:1;padding:22px 28px;overflow:auto}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .title{font-size:20px;color:var(--accent);font-weight:700}
+  .controls{display:flex;gap:10px}
+  .btn{background:var(--accent);color:#fff;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(46,125,50,0.12)}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+  .card{background:var(--panel);padding:14px;border-radius:10px;border:1px solid var(--card-border);box-shadow:0 1px 2px rgba(0,0,0,0.03)}
+  .card h4{margin:0 0 8px 0;color:var(--muted);font-size:13px}
+  .card p{margin:0;font-weight:700;font-size:18px;color:#123}
+
+  /* sections */
+  section{margin-top:18px}
+  .section-title{display:flex;justify-content:space-between;align-items:center}
+  .section-title h3{margin:0;color:var(--accent)}
+  .table{width:100%;border-collapse:collapse;margin-top:10px}
+  .table th,.table td{border:1px solid #eef6ee;padding:10px;text-align:left}
+  .table th{background:#F1FFF4;color:var(--muted);font-weight:700}
+  .muted{color:var(--muted);font-size:13px}
+
+  /* small buttons */
+  .small-btn{padding:6px 10px;border-radius:6px;border:0;cursor:pointer}
+  .accept{background:#1b8a2b;color:#fff}
+  .view{background:#e6f0ea;color:var(--accent)}
+  .danger{background:#f44336;color:#fff}
+
+  /* forms */
+  .form-row{display:flex;gap:12px}
+  .form-group{flex:1;display:flex;flex-direction:column;margin-top:8px}
+  label{font-size:13px;color:var(--muted);margin-bottom:6px}
+  input[type="text"],input[type="number"],select,textarea{padding:10px;border-radius:8px;border:1px solid #e9f3eb;background:transparent}
+  textarea{min-height:80px}
+
+  /* modal */
+  .modal-back{position:fixed;inset:0;background:rgba(0,0,0,0.35);display:none;align-items:center;justify-content:center;z-index:80}
+  .modal{width:760px;background:var(--panel);padding:18px;border-radius:10px;border:1px solid var(--card-border)}
+  .row{display:flex;gap:12px}
+  .avatar-large{width:88px;height:88px;border-radius:10px;background:#eef8ee;display:flex;align-items:center;justify-content:center;color:var(--accent);font-weight:800}
+
+  /* responsive */
+  @media (max-width:1000px){
+    .sidebar{display:none}
+    .cards{grid-template-columns:repeat(2,1fr)}
+    .modal{width:92%}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" aria-label="Driver Navigation">
+    <div>
+      <div class="brand">SmartAgri • Transport</div>
+      <div style="height:8px"></div>
+      <div class="profile-mini">
+        <div class="avatar" id="miniAvatar">DR</div>
+        <div>
+          <div class="mini-info" id="miniName">Driver Name</div>
+          <div class="small" id="miniPhone">01XXXXXXXXX</div>
+        </div>
+      </div>
+
+      <nav>
+        <div class="nav-item active" data-tab="overview">🏠 Dashboard Overview</div>
+        <div class="nav-item" data-tab="requests">🆕 New Transport Requests</div>
+        <div class="nav-item" data-tab="deliveries">📦 My Active Deliveries</div>
+        <div class="nav-item" data-tab="vehicles">🚗 Vehicle Management</div>
+        <div class="nav-item" data-tab="earnings">💰 Earnings & Commission</div>
+        <div class="nav-item" data-tab="support">🛠 Support / Verification</div>
+        <div style="height:12px"></div>
+        <div class="nav-item" data-tab="profile">👤 Profile / Edit</div>
+      </nav>
+    </div>
+
+    <div>
+      <div class="small">Verified driver? <strong style="color:#c8ffd0">Yes</strong></div>
+      <div style="height:10px"></div>
+      <div class="logout" id="logoutBtn">Logout</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main" role="main">
+    <div class="topbar">
+      <div>
+        <div class="title">Driver Dashboard</div>
+        <div class="muted">Manage trips, vehicles and earnings</div>
+      </div>
+      <div class="controls">
+        <button class="btn ghost" id="refreshBtn">Refresh</button>
+        <button class="btn" id="openAddVehicle">+ Add Vehicle</button>
+      </div>
+    </div>
+
+    <!-- Overview Cards -->
+    <div class="cards" id="overviewCards">
+      <div class="card"><h4>Total Completed Trips</h4><p id="totalTrips">0</p></div>
+      <div class="card"><h4>Total Earnings</h4><p id="totalEarnings">৳0</p></div>
+      <div class="card"><h4>Active Trips</h4><p id="activeTrips">0</p></div>
+      <div class="card"><h4>Pending Payments</h4><p id="pendingPayments">৳0</p></div>
+    </div>
+
+    <!-- TABS: Each section shown/hidden -->
+    <!-- Overview Tab -->
+    <section id="tab-overview">
+      <div class="section-title"><h3>Overview</h3><div class="muted">Quick snapshot</div></div>
+      <div style="display:flex;gap:12px;margin-top:12px">
+        <div style="flex:1" class="card"><h4>Current Rating</h4><p>⭐ <span id="ratingVal">4.7</span> / 5</p></div>
+        <div style="flex:2" class="card"><h4>Recent Activity</h4>
+          <div id="recentActivity" class="muted" style="margin-top:10px">No activity yet.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Requests Tab -->
+    <section id="tab-requests" style="display:none">
+      <div class="section-title"><h3>New Transport Requests</h3><div class="muted">Requests published by sellers (drivers can bid / accept)</div></div>
+      <table class="table" id="requestsTable" aria-describedby="requests">
+        <thead><tr><th>Product</th><th>Pickup → Drop</th><th>Qty (kg)</th><th>Budget</th><th>Date</th><th>Action</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <!-- Deliveries Tab -->
+    <section id="tab-deliveries" style="display:none">
+      <div class="section-title"><h3>My Active Deliveries</h3><div class="muted">Track & update your assigned deliveries</div></div>
+      <table class="table" id="deliveriesTable">
+        <thead><tr><th>ID</th><th>Product</th><th>Destination</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <!-- Vehicles Tab -->
+    <section id="tab-vehicles" style="display:none">
+      <div class="section-title"><h3>Vehicle Management</h3><div class="muted">Add / Edit / Upload docs for your vehicles</div></div>
+      <table class="table" id="vehiclesTable">
+        <thead><tr><th>Vehicle</th><th>Type</th><th>Capacity</th><th>Area</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <!-- Earnings Tab -->
+    <section id="tab-earnings" style="display:none">
+      <div class="section-title"><h3>Earnings & Commission</h3><div class="muted">Monthly & payout summary</div></div>
+      <div style="display:flex;gap:12px;margin-top:12px">
+        <div class="card" style="flex:1"><h4>Total Earned</h4><p id="earnTotal">৳0</p></div>
+        <div class="card" style="flex:1"><h4>Platform Commission</h4><p id="earnCommission">৳0</p></div>
+        <div class="card" style="flex:1"><h4>Pending Payout</h4><p id="earnPending">৳0</p></div>
+        <div class="card" style="flex:1"><h4>Withdraw</h4><p><button class="btn" id="withdrawBtn">Request Payout</button></p></div>
+      </div>
+    </section>
+
+    <!-- Support Tab -->
+    <section id="tab-support" style="display:none">
+      <div class="section-title"><h3>Support / Verification</h3><div class="muted">Upload documents or submit issue</div></div>
+      <div style="display:flex;gap:12px;margin-top:12px">
+        <div style="flex:1" class="card">
+          <h4>Upload Verification Docs</h4>
+          <div class="muted">NID / Driving License / Vehicle Papers</div>
+          <div style="margin-top:10px">
+            <input type="file" id="docUpload" accept="image/*,application/pdf"/>
+            <div style="margin-top:8px"><button class="btn" id="uploadDocsBtn">Upload</button></div>
+          </div>
+        </div>
+        <div style="flex:2" class="card">
+          <h4>Submit Issue</h4>
+          <label class="muted">Describe problem</label>
+          <textarea id="issueText" placeholder="Describe your issue here"></textarea>
+          <div style="margin-top:8px;text-align:right"><button class="btn ghost" id="submitIssue">Submit Ticket</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Profile Tab -->
+    <section id="tab-profile" style="display:none">
+      <div class="section-title"><h3>Profile / Edit</h3><div class="muted">View and update your driver profile</div></div>
+      <div style="display:flex;gap:12px;margin-top:12px">
+        <div style="width:180px" class="card">
+          <div class="avatar-large" id="profileAvatar">DR</div>
+          <div style="margin-top:12px;text-align:center">
+            <div id="profileName" style="font-weight:700">Driver Name</div>
+            <div class="muted" id="profilePhone">01XXXXXXXXX</div>
+          </div>
+        </div>
+        <div style="flex:1" class="card">
+          <h4>Profile Details</h4>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+            <div><label class="muted">Full Name</label><input id="p_name" type="text"/></div>
+            <div><label class="muted">Phone</label><input id="p_phone" type="text"/></div>
+            <div><label class="muted">NID</label><input id="p_nid" type="text"/></div>
+            <div><label class="muted">Address</label><input id="p_addr" type="text"/></div>
+            <div style="grid-column:1/3"><label class="muted">Bio</label><textarea id="p_bio"></textarea></div>
+          </div>
+          <div style="margin-top:10px;text-align:right"><button class="btn" id="saveProfileBtn">Save Profile</button></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MODALS -->
+<div class="modal-back" id="modalAddVehicle">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3>Add / Edit Vehicle</h3>
+    <div style="margin-top:8px" class="muted">Add your vehicle details for verification</div>
+    <div style="margin-top:12px">
+      <div class="row">
+        <div style="flex:1" class="form-group"><label>Vehicle Name</label><input id="mv_name" type="text"/></div>
+        <div style="flex:1" class="form-group"><label>Type</label><select id="mv_type"><option value="">Select</option><option>Truck</option><option>Pickup</option><option>Van</option><option>Cold Truck</option></select></div>
+      </div>
+      <div class="row">
+        <div style="flex:1" class="form-group"><label>Capacity (kg)</label><input id="mv_capacity" type="number"/></div>
+        <div style="flex:1" class="form-group"><label>Service Area (District)</label><input id="mv_area" type="text"/></div>
+      </div>
+      <div class="row">
+        <div style="flex:1" class="form-group"><label>Registration No</label><input id="mv_reg" type="text"/></div>
+        <div style="flex:1" class="form-group"><label>Avg Rate (BDT per km)</label><input id="mv_rate" type="number"/></div>
+      </div>
+      <div class="row">
+        <div style="flex:1" class="form-group"><label>Driver Name</label><input id="mv_driver" type="text"/></div>
+        <div style="flex:1" class="form-group"><label>Driver Phone</label><input id="mv_phone" type="text"/></div>
+      </div>
+      <div style="margin-top:8px" class="form-group"><label>Upload Documents (Photo / RC)</label><input id="mv_docs" type="file" accept="image/*"/></div>
+      <div style="margin-top:12px;text-align:right"><button class="btn ghost" id="mv_cancel">Cancel</button>&nbsp;<button class="btn" id="mv_save">Save & Submit</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-back" id="modalViewRequest">
+  <div class="modal"><h3>Request Details</h3><div id="reqDetails"></div><div style="margin-top:12px;text-align:right"><button class="btn ghost" id="reqClose">Close</button>&nbsp;<button class="btn accept" id="reqAccept">Accept Request</button></div></div>
+</div>
+
+<div class="modal-back" id="modalBid">
+  <div class="modal"><h3>Place Bid</h3>
+    <div><label class="muted">Your Vehicle</label><select id="bidVehicle"></select></div>
+    <div style="margin-top:8px" class="form-row"><div class="form-group"><label>Offer Price (BDT)</label><input id="bidPrice" type="number"/></div><div class="form-group"><label>ETA (hours)</label><input id="bidEta" type="number"/></div></div>
+    <div style="margin-top:12px;text-align:right"><button class="btn ghost" id="bidCancel">Cancel</button>&nbsp;<button class="btn" id="bidPlace">Place Bid</button></div>
+  </div>
+</div>
+
+<script>
+/* ======= Simple client-side driver dashboard (localStorage) ========
+   Keys in localStorage:
+     - driverProfile (object)
+     - vehicles (array)
+     - requests (array)   // open transport requests published by sellers
+     - bids (array)       // bids placed by drivers
+     - contracts (array)  // accepted assignments
+   This is a demo scaffold — replace storage.* with API calls in production.
+================================================================== */
+
+/* ----- helpers ----- */
+const $ = id => document.getElementById(id);
+const elBy = sel => document.querySelector(sel);
+const show = (m)=> m.style.display='flex';
+const hide = (m)=> m.style.display='none';
+const uid = (p='id')=> p + '_' + Math.random().toString(36).slice(2,9);
+
+const storage = {
+  get(k,def=[]){ try{ const v=localStorage.getItem(k); return v? JSON.parse(v): (Array.isArray(def)? def: def); }catch(e){ return def; } },
+  set(k,v){ localStorage.setItem(k, JSON.stringify(v)); }
+};
+
+/* ----- seed demo data ----- */
+function seed(){
+  if(!localStorage.getItem('driverProfile')){
+    const prof = { name:'Rahim Uddin', phone:'01700000001', nid:'1234567890', address:'Rajshahi', bio:'Experienced transporter', rating:4.7 };
+    storage.set('driverProfile', prof);
+  }
+  if(!localStorage.getItem('vehicles')){
+    const vs = [
+      { id:uid('v'), name:'Truck A', type:'Truck', capacity:2000, area:'Dhaka', reg:'DHA-11-2345', rate:30, driver:'Rahim', phone:'01700000001', verified:true, docs:null },
+      { id:uid('v'), name:'Pickup B', type:'Pickup', capacity:1000, area:'Chittagong', reg:'CTG-22-9876', rate:25, driver:'Rahim', phone:'01700000001', verified:false, docs:null }
+    ];
+    storage.set('vehicles', vs);
+  }
+  if(!localStorage.getItem('requests')){
+    const rs = [
+      { id:uid('r'), product:'Mango', qty:500, pickup:'Rajshahi', drop:'Dhaka', budget:3500, date:'2025-10-22', vtype:'Truck', status:'open', created:Date.now() },
+      { id:uid('r'), product:'Tomato', qty:300, pickup:'Pabna', drop:'Chittagong', budget:2000, date:'2025-10-20', vtype:'Pickup', status:'open', created:Date.now()-3600000 }
+    ];
+    storage.set('requests', rs);
+  }
+  if(!localStorage.getItem('bids')) storage.set('bids', []);
+  if(!localStorage.getItem('contracts')) storage.set('contracts', []);
+}
+seed();
+
+/* ----- UI state & navigation ----- */
+const tabs = {
+  overview: $('tab-overview'),
+  requests: $('tab-requests'),
+  deliveries: $('tab-deliveries'),
+  vehicles: $('tab-vehicles'),
+  earnings: $('tab-earnings'),
+  support: $('tab-support'),
+  profile: $('tab-profile')
+};
+function showTab(name){
+  Object.values(tabs).forEach(t=> t.style.display='none');
+  tabs[name].style.display = (name==='overview' ? 'block' : 'block');
+  // set active nav item
+  document.querySelectorAll('.nav-item').forEach(it=> it.classList.remove('active'));
+  document.querySelectorAll('.nav-item[data-tab]').forEach(it=> {
+    if(it.dataset.tab===name) it.classList.add('active');
+  });
+}
+document.querySelectorAll('.nav-item').forEach(it=>{
+  it.addEventListener('click', ()=> showTab(it.dataset.tab));
+});
+
+/* ----- render profile ----- */
+function renderProfile(){
+  const p = storage.get('driverProfile', {});
+  $('miniName').innerText = p.name || 'Driver Name';
+  $('miniPhone').innerText = p.phone || '01XXXXXXXXX';
+  $('miniAvatar').innerText = (p.name||'DR').split(' ').map(x=>x[0]).slice(0,2).join('');
+  $('profileAvatar').innerText = (p.name||'DR').split(' ').map(x=>x[0]).slice(0,2).join('');
+  $('profileName').innerText = p.name||'Driver Name';
+  $('profilePhone').innerText = p.phone||'';
+  $('p_name').value = p.name||'';
+  $('p_phone').value = p.phone||'';
+  $('p_nid').value = p.nid||'';
+  $('p_addr').value = p.address||'';
+  $('p_bio').value = p.bio||'';
+}
+$('saveProfileBtn').addEventListener('click', ()=>{
+  const p = { name:$('p_name').value.trim(), phone:$('p_phone').value.trim(), nid:$('p_nid').value.trim(), address:$('p_addr').value.trim(), bio:$('p_bio').value.trim(), rating: storage.get('driverProfile').rating || 4.7 };
+  storage.set('driverProfile', p);
+  renderProfile();
+  alert('Profile saved locally (in demo).');
+});
+
+/* ----- render overview cards & recent activity ----- */
+function computeStats(){
+  const contracts = storage.get('contracts');
+  const completed = contracts.filter(c=> c.status==='completed');
+  const inTransit = contracts.filter(c=> c.status==='in_transit');
+  const totalEarn = completed.reduce((s,c)=> s + (c.price || 0), 0);
+  const pending = contracts.filter(c=> c.status==='completed' && !c.paid).reduce((s,c)=> s + (c.price||0), 0);
+  return { completed:completed.length, inTransit: inTransit.length, totalEarn, pending };
+}
+function renderOverview(){
+  const s = computeStats();
+  $('totalTrips').innerText = s.completed;
+  $('totalEarnings').innerText = '৳' + s.totalEarn;
+  $('activeTrips').innerText = s.inTransit;
+  $('pendingPayments').innerText = '৳' + s.pending;
+  // recent activity (last 5 contracts)
+  const contracts = storage.get('contracts').slice(-5).reverse();
+  const r = $('recentActivity');
+  if(contracts.length===0) r.innerText = 'No recent completed deliveries.';
+  else r.innerHTML = contracts.map(c=> `<div style="margin-bottom:8px"><strong>${c.product}</strong> — ${c.status} — ${new Date(c.created).toLocaleString()}</div>`).join('');
+}
+
+/* ----- render requests table ----- */
+function renderRequests(){
+  const tbody = document.querySelector('#requestsTable tbody');
+  const requests = storage.get('requests').filter(r=> r.status === 'open');
+  tbody.innerHTML = '';
+  if(requests.length===0) tbody.innerHTML = '<tr><td colspan="6" class="muted">No open requests</td></tr>';
+  requests.forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.product}</td><td>${r.pickup} → ${r.drop}</td><td>${r.qty}</td><td>৳ ${r.budget}</td><td>${r.date}</td>
+      <td>
+        <button class="small-btn view" data-id="${r.id}">View</button>
+        <button class="small-btn accept" data-id="${r.id}">Place Bid</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+  // wire actions
+  tbody.querySelectorAll('.view').forEach(b=> b.addEventListener('click', ()=> openRequestModal(b.dataset.id)));
+  tbody.querySelectorAll('.accept').forEach(b=> b.addEventListener('click', ()=> openBidModal(b.dataset.id)));
+}
+
+/* ----- render deliveries ----- */
+function renderDeliveries(){
+  const tbody = document.querySelector('#deliveriesTable tbody');
+  const contracts = storage.get('contracts') || [];
+  tbody.innerHTML = '';
+  if(contracts.length===0) tbody.innerHTML = '<tr><td colspan="5" class="muted">No assigned deliveries</td></tr>';
+  contracts.forEach(c=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${c.id}</td><td>${c.product}</td><td>${c.drop}</td><td>${c.status}</td>
+      <td>
+        ${c.status==='in_transit' ? `<button class="small-btn view" data-id="${c.id}">Update</button>` : `<button class="small-btn view" data-id="${c.id}">View</button>`}
+      </td>`;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('.view').forEach(b=> b.addEventListener('click', ()=> openContractView(b.dataset.id)));
+}
+
+/* ----- render vehicles table ----- */
+function renderVehicles(){
+  const tbody = document.querySelector('#vehiclesTable tbody');
+  const vehicles = storage.get('vehicles') || [];
+  tbody.innerHTML = '';
+  if(vehicles.length===0) tbody.innerHTML = '<tr><td colspan="6" class="muted">No vehicles. Add one.</td></tr>';
+  vehicles.forEach(v=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${v.name}<div class="muted">${v.reg || ''}</div></td><td>${v.type}</td><td>${v.capacity} kg</td><td>${v.area}</td><td>${v.verified ? 'Verified' : 'Pending'}</td>
+      <td>
+        <button class="small-btn view" data-id="${v.id}">Edit</button>
+        <button class="small-btn" data-id-delete="${v.id}" style="background:#f44336;color:#fff">Delete</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('[data-id-delete]').forEach(b=> b.addEventListener('click', e=>{
+    const id = e.target.dataset.idDelete;
+    if(confirm('Delete vehicle?')) {
+      const vs = storage.get('vehicles').filter(x=> x.id!==id);
+      storage.set('vehicles', vs); renderVehicles(); renderVehiclesOptions();
+    }
+  }));
+  tbody.querySelectorAll('.view').forEach(b=> b.addEventListener('click', e=>{
+    const id = e.target.dataset.id;
+    editVehicle(id);
+  }));
+}
+
+/* ----- render earnings ----- */
+function renderEarnings(){
+  const stats = computeStats();
+  $('earnTotal').innerText = '৳' + stats.totalEarn;
+  const commission = Math.round(stats.totalEarn * 0.10);
+  $('earnCommission').innerText = '৳' + commission;
+  $('earnPending').innerText = '৳' + stats.pending;
+}
+
+/* ----- modal & actions ----- */
+/* Open add vehicle */
+$('openAddVehicle').addEventListener('click', ()=> {
+  $('mv_name').value = ''; $('mv_type').value=''; $('mv_capacity').value=''; $('mv_area').value=''; $('mv_reg').value=''; $('mv_rate').value=''; $('mv_driver').value=''; $('mv_phone').value='';
+  $('modalAddVehicle').style.display='flex';
+  editingVehicleId = null;
+});
+$('mv_cancel').addEventListener('click', ()=> $('modalAddVehicle').style.display='none');
+
+/* Save vehicle */
+let editingVehicleId = null;
+$('mv_save').addEventListener('click', ()=> {
+  const name = $('mv_name').value.trim(); const type = $('mv_type').value; const capacity = parseInt($('mv_capacity').value||0);
+  const area = $('mv_area').value.trim(); const reg = $('mv_reg').value.trim(); const rate = parseFloat($('mv_rate').value||0);
+  const driver = $('mv_driver').value.trim(); const phone = $('mv_phone').value.trim();
+  if(!name || !type || !capacity || !area || !driver || !phone) return alert('Fill required fields');
+  const vehicles = storage.get('vehicles');
+  if(editingVehicleId){
+    const v = vehicles.find(x=> x.id===editingVehicleId);
+    Object.assign(v,{ name,type,capacity,area,reg,rate,driver,phone });
+    storage.set('vehicles', vehicles);
+    editingVehicleId = null;
+  } else {
+    const file = $('mv_docs').files[0];
+    if(file){
+      const reader = new FileReader();
+      reader.onload = ()=> {
+        vehicles.push({ id:uid('v'), name,type,capacity,area,reg,rate,driver,phone,verified:false,docs:reader.result });
+        storage.set('vehicles', vehicles);
+        $('modalAddVehicle').style.display='none';
+        renderVehicles(); renderVehiclesOptions();
+      };
+      reader.readAsDataURL(file);
+      return;
+    } else {
+      vehicles.push({ id:uid('v'), name,type,capacity,area,reg,rate,driver,phone,verified:false,docs:null });
+      storage.set('vehicles', vehicles);
+    }
+  }
+  $('modalAddVehicle').style.display='none';
+  renderVehicles(); renderVehiclesOptions();
+});
+
+/* Edit vehicle */
+function editVehicle(id){
+  const vehicles = storage.get('vehicles');
+  const v = vehicles.find(x=> x.id===id);
+  if(!v) return;
+  editingVehicleId = id;
+  $('mv_name').value = v.name; $('mv_type').value = v.type; $('mv_capacity').value = v.capacity; $('mv_area').value = v.area;
+  $('mv_reg').value = v.reg; $('mv_rate').value = v.rate; $('mv_driver').value = v.driver; $('mv_phone').value = v.phone;
+  $('modalAddVehicle').style.display='flex';
+}
+
+/* Request view modal */
+function openRequestModal(id){
+  const req = storage.get('requests').find(r=> r.id===id);
+  if(!req) return alert('Request missing');
+  $('reqDetails').innerHTML = `
+    <div><strong>${req.product}</strong> — ${req.qty} kg</div>
+    <div class="muted" style="margin-top:6px">${req.pickup} → ${req.drop}</div>
+    <div class="muted" style="margin-top:6px">Budget: ৳${req.budget} • Date: ${req.date}</div>
+    <div style="margin-top:10px" class="muted">Preferred Vehicle: ${req.vtype || 'Any'}</div>
+  `;
+  $('reqAccept').dataset.id = id;
+  $('modalViewRequest').style.display='flex';
+}
+$('reqClose').addEventListener('click', ()=> $('modalViewRequest').style.display='none');
+
+/* Accept request (create contract directly) */
+$('reqAccept').addEventListener('click', (e)=>{
+  const id = e.target.dataset.id;
+  const req = storage.get('requests').find(r=> r.id===id);
+  if(!req) return;
+  // prompt to choose a vehicle or place quick contract; for demo choose first verified vehicle
+  const myVeh = storage.get('vehicles').find(v=> v.verified) || storage.get('vehicles')[0];
+  if(!myVeh) { alert('No vehicle available. Add one first.'); return; }
+  const contracts = storage.get('contracts');
+  const c = { id: uid('c'), requestId: req.id, vehicleId: myVeh.id, product: req.product, qty: req.qty, pickup: req.pickup, drop: req.drop, price: req.budget, status:'in_transit', created:Date.now(), paid:false };
+  contracts.push(c); storage.set('contracts', contracts);
+  // mark request assigned
+  req.status = 'assigned'; storage.set('requests', storage.get('requests'));
+  alert('Request accepted. Contract created and assigned to you (demo).');
+  $('modalViewRequest').style.display='none';
+  refreshAll();
+});
+
+/* ----- Bids modal ----- */
+function openBidModal(requestId){
+  const vehicles = storage.get('vehicles') || [];
+  const sel = $('bidVehicle'); sel.innerHTML='';
+  vehicles.forEach(v=> sel.add(new Option(`${v.name} • ${v.type} • ${v.area}`, v.id)));
+  $('bidPrice').value = '';
+  $('bidEta').value = 3;
+  $('modalBid').style.display='flex';
+  $('bidPlace').onclick = ()=> {
+    const vid = sel.value; const price = parseFloat($('bidPrice').value||0); const eta = parseInt($('bidEta').value||0);
+    if(!vid || !price) return alert('Choose vehicle and price');
+    const bids = storage.get('bids');
+    bids.push({ id:uid('b'), requestId, vehicleId:vid, price, eta, driverPhone: storage.get('driverProfile').phone, created:Date.now() });
+    storage.set('bids', bids);
+    $('modalBid').style.display='none';
+    alert('Bid placed (demo). Seller/admin will review.');
+  };
+}
+$('bidCancel').addEventListener('click', ()=> $('modalBid').style.display='none');
+
+/* ----- View / update contract (deliveries) ----- */
+function openContractView(contractId){
+  const contracts = storage.get('contracts');
+  const c = contracts.find(x=> x.id===contractId);
+  if(!c) return alert('Contract missing');
+  const doc = prompt(`Contract ${c.id}\nProduct: ${c.product}\nStatus: ${c.status}\n\nEnter action: "pick" to mark picked, "deliver" to mark delivered (deliver will ask OTP here)`);
+  if(!doc) return;
+  if(doc==='pick'){
+    c.status = 'in_transit';
+    storage.set('contracts', contracts);
+    refreshAll();
+    alert('Marked as Picked Up');
+  } else if(doc==='deliver'){
+    // simulate OTP generation & verification
+    const otp = Math.floor(100000 + Math.random()*900000);
+    alert('OTP for delivery: ' + otp + ' (simulated). Enter the OTP provided by receiver.');
+    const entered = prompt('Enter OTP');
+    if(String(entered) === String(otp)){
+      c.status = 'completed'; c.paid = true;
+      storage.set('contracts', contracts);
+      refreshAll();
+      alert('Delivery confirmed & payment released (demo).');
+    } else {
+      alert('OTP mismatch — not delivered.');
+    }
+  } else {
+    alert('No action taken.');
+  }
+}
+
+/* ----- support actions ----- */
+$('uploadDocsBtn').addEventListener('click', ()=>{
+  const f = $('docUpload').files[0];
+  if(!f) return alert('Select a file');
+  const reader = new FileReader();
+  reader.onload = ()=> {
+    // store doc in profile.docs (demo)
+    const p = storage.get('driverProfile');
+    p.docs = reader.result;
+    storage.set('driverProfile', p);
+    alert('Document uploaded (demo). Admin will verify.');
+  };
+  reader.readAsDataURL(f);
+});
+$('submitIssue').addEventListener('click', ()=>{
+  const t = $('issueText').value.trim();
+  if(!t) return alert('Write issue');
+  // append to issues array (demo)
+  const issues = storage.get('issues', []);
+  issues.push({ id: uid('i'), text:t, created:Date.now() });
+  storage.set('issues', issues);
+  $('issueText').value='';
+  alert('Issue submitted.');
+});
+
+/* ----- utilities for vehicles select in bid modal ----- */
+function renderVehiclesOptions(){
+  const sel = $('bidVehicle');
+  if(!sel) return;
+  sel.innerHTML='';
+  storage.get('vehicles').forEach(v=> sel.add(new Option(`${v.name} (${v.type})`, v.id)));
+}
+
+/* ----- refresh all UI ----- */
+function refreshAll(){
+  renderProfile(); renderOverview(); renderRequests(); renderDeliveries(); renderVehicles(); renderEarnings(); renderVehiclesOptions();
+}
+$('refreshBtn').addEventListener('click', refreshAll);
+
+/* ----- initial render ----- */
+renderProfile(); refreshAll();
+
+/* ----- logout (demo) ----- */
+$('logoutBtn').addEventListener('click', ()=> { if(confirm('Logout?')) alert('Logged out (demo)'); });
+
+/* ----- withdraw (demo) ----- */
+$('withdrawBtn').addEventListener('click', ()=> alert('Withdraw request submitted (demo).'));
+
+/* ----- simulate periodic bids from other drivers (optional) ----- */
+setInterval(()=>{
+  // occasionally add a demo request to show activity
+  const rnd = Math.random();
+  if(rnd < 0.12){
+    const rs = storage.get('requests');
+    rs.push({ id:uid('r'), product:'Rice', qty:Math.floor(200+Math.random()*800), pickup:'Somewhere', drop:'Market', budget:Math.floor(2000+Math.random()*4000), date:'2025-11-01', vtype:'Truck', status:'open', created:Date.now() });
+    storage.set('requests', rs);
+    renderRequests();
+  }
+}, 12000);
+
+</script>
+</body>
+</html>
